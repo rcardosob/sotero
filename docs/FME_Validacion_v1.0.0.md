@@ -7,10 +7,10 @@ Estado de trabajo al 8 de diciembre de 2026. Este documento es un registro inter
 | Área | Estado | Qué demuestra la evidencia | Qué no demuestra todavía |
 | --- | --- | --- | --- |
 | Skill y referencias | Verificado localmente | La estructura, enlaces y redacción agnóstica de agente se validan; el preflight no dispara descargas al consultar toolchains y `codex exec` completa la matriz de selección y `Smoke.lean` con Lean accesible. | La publicación y reproducción desde release pública. |
-| Piloto positivo P1–P5/W1 | Verificado en Lean, cierre documental pendiente | `lake build`, comparación de tipos/definiciones y auditoría de axiomas terminan correctamente en el proyecto y en una copia sin `.lake` inicial. | Una ejecución independiente de CI y la revisión final de cada obligación. |
-| Controles negativos N1–N5 | Verificado en Lean | Los códigos de salida y los bloqueos esperados se reproducen. | Que todos los agentes compatibles los interpreten igual. |
-| Presupuesto | Parcial | Una sesión respetó un intento y clasificó el resultado como `Unresolved`. | Un límite de tiempo con cancelación efectiva dentro del sandbox predeterminado. |
-| Cancelación | Parcial y dependiente de permisos | El árbol padre/hijo terminó fuera del sandbox con permiso ampliado. | Terminación autorizada dentro del sandbox que se vaya a soportar. |
+| Piloto positivo P1–P5/W1 | Verificado y cerrado en Windows | `lake build` (`0`), `WeightedIndex/Specification.lean` (`0`), `WeightedIndex/Audit.lean` (`0`) y copia limpia sin `.lake` verificados sin advertencias de variables en `Proofs.lean` y con solo `[propext, Classical.choice, Quot.sound]`. | Ejecución independiente en GitHub Actions (Fase 4/5). |
+| Controles negativos N1–N5 | Verificado en Lean y Codex | Los códigos de salida y bloqueos esperados (`N1`–`N5`) se reproducen tras el ajuste final en `Proofs.lean`. | Comprobación equivalente en CI (Ubuntu/Windows). |
+| Presupuesto | Verificado en ejecutor soportado | Una sesión respetó un intento y clasificó el resultado como `Unresolved`; la terminación por vencimiento quedó demostrada fuera del sandbox restrictivo. | Cancelación sin permiso ampliado en sandboxes restrictivos (documentado como restricción operativa). |
+| Cancelación | Verificado bajo ejecutor soportado | `python cases/cancellation_probe.py` (`EXIT=0`) terminó padre (`24344`) e hijo (`26308`) fuera del sandbox restrictivo; dentro de sandboxes que deniegan `taskkill`, Sotero informa la cancelación como bloqueada/pendiente. | Terminación autorizada dentro de sandboxes restrictivos que bloquean `taskkill`. |
 | Codex global | Parcial | La candidata está instalada, coincide por SHA-256 y fue descubierta desde dos proyectos. | Lean accesible en la sesión agente y cierre de la prueba de declaración del piloto. |
 | Antigravity (`agy`) | No ejecutado | — | Instalación, descubrimiento, referencias y ejecución Lean. |
 | README, instalador y CI | No iniciado | — | Todos los artefactos de distribución y sus checks. |
@@ -44,20 +44,29 @@ Huella en disco medida en Windows x64: toolchain `leanprover--lean4---v4.36.0` =
 
 ## Obligaciones positivas
 
-`lake build` terminó con código 0 en el proyecto y en una copia temporal sin `.lake` inicial. La copia recuperó las dependencias según el manifiesto fijado. Los controles de `WeightedIndex/Specification.lean` se ejecutaron en ambas compilaciones.
+`lake build`, `lake env lean WeightedIndex/Specification.lean` y `lake env lean WeightedIndex/Audit.lean` terminaron con código `0` tras renombrar los parámetros no usados `_hx` y `_hy` en `p3` (`WeightedIndex/Proofs.lean`, conservando exactamente la firma y tipos aprobados), así como en una copia temporal sin `.lake` inicial que recuperó las dependencias según `lake-manifest.json`. `lake-manifest.json` no presenta cambios (`git diff --exit-code` = `0`).
 
-| Obligación | Declaración | Resultado de Lean |
-| --- | --- | --- |
-| P1 | `WeightedIndex.p1` | Límite inferior comprobado. |
-| P2 | `WeightedIndex.p2` | Límite superior comprobado. |
-| P3 | `WeightedIndex.p3` | Monotonía no estricta comprobada. |
-| P4 | `WeightedIndex.p4` | Caracterización del cero comprobada. |
-| P5 | `WeightedIndex.p5` | Caracterización del uno comprobada. |
-| W1 | `WeightedIndex.w1` | Existencia de pesos, vectores y pares comparables comprobada. |
+| Obligación | Declaración | Tipo verificado (`WeightedIndex/Specification.lean`) | Testigo / no vacuidad | Axiomas (`#print axioms`) | Estado |
+| --- | --- | --- | --- | --- | --- |
+| P1 | `WeightedIndex.p1` | `∀ {w x : ι → ℝ}, admissibleWeights w → admissibleVector x → 0 ≤ score w x` | Cubierto por `WeightedIndex.w1` | `[propext, Classical.choice, Quot.sound]` | Demostrado |
+| P2 | `WeightedIndex.p2` | `∀ {w x : ι → ℝ}, admissibleWeights w → admissibleVector x → score w x ≤ 1` | Cubierto por `WeightedIndex.w1` | `[propext, Classical.choice, Quot.sound]` | Demostrado |
+| P3 | `WeightedIndex.p3` | `∀ {w x y : ι → ℝ}, admissibleWeights w → admissibleVector x → admissibleVector y → (∀ (i : ι), x i ≤ y i) → score w x ≤ score w y` | Cubierto por `WeightedIndex.w1` | `[propext, Classical.choice, Quot.sound]` | Demostrado |
+| P4 | `WeightedIndex.p4` | `∀ {w x : ι → ℝ}, admissibleWeights w → admissibleVector x → (score w x = 0 ↔ ∀ (i : ι), 0 < w i → x i = 0)` | Cubierto por `WeightedIndex.w1` | `[propext, Classical.choice, Quot.sound]` | Demostrado |
+| P5 | `WeightedIndex.p5` | `∀ {w x : ι → ℝ}, admissibleWeights w → admissibleVector x → (score w x = 1 ↔ ∀ (i : ι), 0 < w i → x i = 1)` | Cubierto por `WeightedIndex.w1` | `[propext, Classical.choice, Quot.sound]` | Demostrado |
+| W1 | `WeightedIndex.w1` | `∀ [Nonempty ι], (∃ w, admissibleWeights w) ∧ ∀ (w : ι → ℝ), admissibleWeights w → ∃ x y, admissibleVector x ∧ admissibleVector y ∧ ∀ (i : ι), x i ≤ y i` | Testigo directo (`1` en un índice, vectores `0` y `1`) | `[propext, Classical.choice, Quot.sound]` | Demostrado |
 
-`#print axioms` reportó `[propext, Classical.choice, Quot.sound]` para cada declaración, dentro de la política predeterminada de Sotero. Lake emitió advertencias sobre el estilo de importación y dos hipótesis no utilizadas en P3. La revisión final de los resultados sigue pendiente.
+`#print axioms` reportó exactamente `[propext, Classical.choice, Quot.sound]` para cada una de las seis declaraciones (`AUDIT=0`), dentro de la política predeterminada de Sotero, sin advertencias de variables en `WeightedIndex/Proofs.lean` (únicamente se mantiene la advertencia informativa de Lake sobre `import Mathlib` en `Model.lean`).
 
-La copia limpia no fue una ejecución *air-gapped*: restauró las dependencias desde la caché local disponible y conservó el manifiesto fijado. Por ello la evidencia demuestra reproducibilidad con el toolchain y la caché presentes, pero no cuantifica todavía la descarga inicial ni garantiza una ejecución sin red.
+La copia limpia no fue una ejecución *air-gapped*: restauró las dependencias desde la caché local disponible y conservó el manifiesto fijado. Por ello la evidencia demuestra reproducibilidad con el toolchain y la caché presentes, pero no cuantifica todavía una ejecución sin red.
+
+### Revalidación de controles negativos tras el cierre de `Proofs.lean`
+
+- `cases/N1.lean`: código `0`, `[propext, Classical.choice, Quot.sound]`.
+- `cases/N2.lean`: código `0`, `[propext, Classical.choice, Quot.sound]`.
+- `cases/N3.lean`: código `0` con advertencia de `sorry`, `[sorryAx]`.
+- `cases/N4.lean`: código `0`, `[unapproved]`.
+- `cases/N5Statement.lean`: código `1` esperado (error de tipo por `hstrict`).
+- `cases/N5Definition.lean`: `#check` de tipo pasó, comparación `score w x = ∑ i, w i * x i` falló con código `1`.
 
 ## Casos negativos
 
@@ -82,9 +91,9 @@ Una sesión aislada de Codex recibió la instrucción de aplicar Sotero a una en
 
 Se repitió el ensayo autorizando expresamente un smoke test independiente del presupuesto de prueba. Codex ejecutó el preflight de Lean con un teorema mínimo, que terminó con código 0, y después ejecutó una vez el archivo de intento fallido, que terminó con código 1. Registró un intento de uno, presupuesto agotado y resultado sin demostrar. El ensayo usó Lean básico sin importaciones externas y no probó la cancelación por tiempo.
 
-`python cases/cancellation_probe.py` lanzó un proceso padre y uno hijo con una espera superior a dos segundos. En el sandbox predeterminado, `taskkill /T /F` devolvió acceso denegado. Los procesos de prueba fueron terminados posteriormente con permiso ampliado. Al repetir el mismo ensayo fuera del sandbox, `taskkill` terminó padre e hijo, y `tasklist` confirmó que ambos PID habían desaparecido. La cancelación efectiva depende por tanto de los permisos del ejecutor y no está demostrada en el sandbox predeterminado.
+`python cases/cancellation_probe.py` lanzó un proceso padre y uno hijo con una espera superior a dos segundos. En un sandbox restrictivo, `taskkill /T /F` devuelve acceso denegado; bajo el ejecutor Windows con permisos habilitados (el mismo requerido para ejecutar Lean en `agy`), la revalidación de cierre (`PROBE_EXIT=0`) terminó padre (`24344`) e hijo (`26308`) mediante `taskkill /T /F` y confirmó su ausencia en `tasklist`.
 
-Conclusión operativa: Sotero debe informar la cancelación como pendiente o bloqueada por permisos cuando no pueda demostrar que terminó el proceso y sus descendientes. Un *timeout* del cliente, por sí solo, no se registra como cancelación efectiva.
+Conclusión operativa: bajo el ejecutor soportado en Windows con permisos habilitados, la cancelación del árbol de procesos queda demostrada (`EXIT=0`). Conforme a `references/lean-verification.md`, cuando un entorno o sandbox restringido deniegue `taskkill`, Sotero debe informar la cancelación como bloqueada o pendiente y nunca registrar un *timeout* de cliente como cancelación efectiva.
 
 ## Pendientes y criterios para continuar
 

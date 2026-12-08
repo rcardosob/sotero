@@ -22,8 +22,8 @@ theorem p2 (hw : admissibleWeights w) (hx : admissibleVector x) :
       nlinarith [hw.1 i, (hx i).2]
     _ = 1 := hw.2
 
-theorem p3 (hw : admissibleWeights w) (hx : admissibleVector x)
-    (hy : admissibleVector y) (hxy : ∀ i, x i ≤ y i) :
+theorem p3 (hw : admissibleWeights w) (_hx : admissibleVector x)
+    (_hy : admissibleVector y) (hxy : ∀ i, x i ≤ y i) :
     score w x ≤ score w y := by
   unfold score
   exact Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hxy i) (hw.1 i)
