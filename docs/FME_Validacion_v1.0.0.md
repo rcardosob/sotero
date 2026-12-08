@@ -11,8 +11,8 @@ Estado de trabajo al 8 de diciembre de 2026. Este documento es un registro inter
 | Controles negativos N1–N5 | Verificado en Lean y Codex | Los códigos de salida y bloqueos esperados (`N1`–`N5`) se reproducen tras el ajuste final en `Proofs.lean`. | Comprobación equivalente en CI (Ubuntu/Windows). |
 | Presupuesto | Verificado en ejecutor soportado | Una sesión respetó un intento y clasificó el resultado como `Unresolved`; la terminación por vencimiento quedó demostrada fuera del sandbox restrictivo. | Cancelación sin permiso ampliado en sandboxes restrictivos (documentado como restricción operativa). |
 | Cancelación | Verificado bajo ejecutor soportado | `python cases/cancellation_probe.py` (`EXIT=0`) terminó padre (`24344`) e hijo (`26308`) fuera del sandbox restrictivo; dentro de sandboxes que deniegan `taskkill`, Sotero informa la cancelación como bloqueada/pendiente. | Terminación autorizada dentro de sandboxes restrictivos que bloquean `taskkill`. |
-| Codex global | Parcial | La candidata está instalada, coincide por SHA-256 y fue descubierta desde dos proyectos. | Lean accesible en la sesión agente y cierre de la prueba de declaración del piloto. |
-| Antigravity (`agy`) | No ejecutado | — | Instalación, descubrimiento, referencias y ejecución Lean. |
+| Codex global | Verificado en Windows | La skill global en `~/.agents/skills/sotero/` coincide por SHA-256, se descubrió desde proyectos temporales sin copia local y ejecutó preflight + `lake env lean WeightedIndex/Audit.lean` (`EXIT=0`) reportando `[propext, Classical.choice, Quot.sound]` para `WeightedIndex.p1`. | Reproducción desde la release pública `v1.0.0`. |
+| Antigravity (`agy`) | Verificado en Windows | `agy` `1.5.26` verificado en proyecto (`.agents/skills/sotero/` con `.git`), en `~/.gemini/config/skills/sotero/` de forma aislada (`AGY_GLOBAL_EXIT=0`), en control aritmético (`42`), y en `examples/weighted-index/` ejecutando `Smoke.lean` y `Audit.lean` (`AGY_LEAN_EXIT=0`). Documentado el requisito de permiso fuera del sandbox para `%USERPROFILE%\.elan`. | Reproducción desde la release pública `v1.0.0`. |
 | README, instalador y CI | No iniciado | — | Todos los artefactos de distribución y sus checks. |
 | GitHub público/release | No iniciado | El remoto está identificado y sigue privado. | Cambio de visibilidad, artefacto público y reproducción sin sesión. |
 
@@ -95,17 +95,36 @@ Se repitió el ensayo autorizando expresamente un smoke test independiente del p
 
 Conclusión operativa: bajo el ejecutor soportado en Windows con permisos habilitados, la cancelación del árbol de procesos queda demostrada (`EXIT=0`). Conforme a `references/lean-verification.md`, cuando un entorno o sandbox restringido deniegue `taskkill`, Sotero debe informar la cancelación como bloqueada o pendiente y nunca registrar un *timeout* de cliente como cancelación efectiva.
 
+## Uso global y compatibilidad con Antigravity (`agy`)
+
+### Codex CLI (`0.174.0`) desde instalación global
+
+Con la copia en `~/.agents/skills/sotero/` sincronizada por SHA-256 con el repositorio, una sesión limpia `codex exec` desde un directorio temporal sin copia local y con `shell_environment_policy.inherit=all` descubrió la skill global, completó el preflight sobre `examples/weighted-index/` y ejecutó `lake env lean WeightedIndex/Audit.lean` (`CODEX_GLOBAL_EXIT=0`), verificando `WeightedIndex.p1` con únicamente `[propext, Classical.choice, Quot.sound]`.
+
+### Antigravity CLI (`agy` `1.5.26`)
+
+| Prueba | Alcance | Resultado observado |
+| --- | --- | --- |
+| Invocación `/sotero` y control aritmético | Proyecto temporal con `.agents/skills/sotero/` | `/sotero revisa la skill sotero` salió con código `0` leyendo `SKILL.md` y sus 3 referencias sin editar archivos. Control `¿Cuánto es 6 * 7?` respondió `42` sin activar Sotero (`AGY_CTRL_EXIT=0`). |
+| Descubrimiento a nivel de proyecto | Proyecto temporal con `.git` y `.agents/skills/sotero/` (`agy --dangerously-skip-permissions`) | Código `0` (`AGY_PROJ_EXIT=0`): cargó `<proyecto>\.agents\skills\sotero\SKILL.md`, leyó `references/preflight.md`, ejecutó inspección sin disparar proxies y clasificó el proyecto vacío como `blocked` antes de proponer formalizar. |
+| Ruta global `~/.gemini/config/skills/sotero/` (aislada) | Proyecto temporal con `.git` sin `.agents/`, renombrando temporalmente `~/.agents/skills/sotero` | Código `0` (`AGY_GLOBAL_EXIT=0`): cargó `C:\Users\rcard\.gemini\config\skills\sotero\SKILL.md` y leyó `SKILL.md`, `references/preflight.md` y `references/lean-verification.md` sin editar archivos. |
+| Verificación Lean con entorno preparado | `examples/weighted-index/` (`agy --dangerously-skip-permissions`) | Código `0` (`AGY_LEAN_EXIT=0`): completó preflight (`available`), `lake env lean Smoke.lean` (`exit 0`, 21.47 s) y `lake env lean WeightedIndex/Audit.lean` (`exit 0`, 21.26 s), reportando las 6 declaraciones con `[propext, Classical.choice, Quot.sound]`. |
+
+Hallazgos operativos de `agy` en Windows:
+
+1. **Precedencia y rutas:** `agy` descubre tanto `~/.gemini/config/skills/sotero/` como la ruta compartida `~/.agents/skills/sotero/`. Para que reconozca `<proyecto>\.agents\skills\sotero/` con prioridad sobre la copia global, la carpeta debe formar parte de un repositorio con `.git`.
+2. **Modo headless (`agy -p`):** `agy -p` deniega automáticamente comandos que requieren aprobación interactiva salvo que existan reglas `permissions.allow` en `settings.json` o `--dangerously-skip-permissions`.
+3. **Sandbox estándar de Windows:** bajo el sandbox estándar de `agy` en Windows, los binarios bajo `%USERPROFILE%\.elan` y ejecutables externos como `python.exe` devuelven `Acceso denegado`. Ejecutar verificaciones Lean desde `agy` requiere autorizar la ejecución fuera del sandbox o habilitar explícitamente `%USERPROFILE%\.elan`.
+
 ## Pendientes y criterios para continuar
 
-La candidata `v0.1.0-alpha` está instalada en `~/.agents/skills/sotero/`. Sus cuatro archivos coinciden por SHA-256 con los del repositorio. Dos sesiones limpias de Codex CLI desde proyectos temporales distintos, sin skill local, leyeron la copia global. La primera respondió a una invocación explícita preguntando por el problema; la segunda la seleccionó ante una solicitud en inglés de formalización en Lean y pidió aprobación antes de formalizar. Ambas terminaron con código 0. En la segunda sesión Lean no estaba en el PATH efectivo, por lo que el preflight informó la verificación bloqueada en ese entorno.
+1. ~~Cerrar la revisión matemática y de axiomas del piloto, conservando la correspondencia entre la especificación aprobada y las declaraciones Lean.~~ (Completado en Fase 2)
+2. ~~Ejecutar una prueba agente con la skill global y Lean accesible; registrar el preflight y la declaración comprobada.~~ (Completado en Fase 3 para Codex y `agy`)
+3. ~~Validar `agy` y documentar sus rutas de instalación, actualización y rollback.~~ (Completado en Fase 3; ver [FME_Instalacion_y_Pruebas_Windows.md](FME_Instalacion_y_Pruebas_Windows.md))
+4. Crear README bilingüe, instalador de Windows, licencia, changelog y `verify.yml`; ejecutar los checks en los sistemas declarados (Fase 4).
+5. Solo después de esos checks, preparar el tag, el ZIP y la release pública, y repetir la instalación desde un proyecto limpio (Fase 5).
 
-1. Cerrar la revisión matemática y de axiomas del piloto, conservando la correspondencia entre la especificación aprobada y las declaraciones Lean.
-2. Ejecutar una prueba agente con la skill global y Lean accesible; registrar el preflight y la declaración comprobada.
-3. Validar `agy` y documentar sus rutas de instalación, actualización y rollback.
-4. Crear README bilingüe, instalador de Windows, licencia, changelog y `verify.yml`; ejecutar los checks en los sistemas declarados.
-5. Solo después de esos checks, preparar el tag, el ZIP y la release pública, y repetir la instalación desde un proyecto limpio.
-
-La ejecución en Linux, el flujo de GitHub Actions y la instalación desde una release pública siguen pendientes. La instalación global actual es una candidata `v0.1.0-alpha` y deberá actualizarse con el artefacto validado de la release.
+La ejecución en Linux, el flujo de GitHub Actions y la instalación desde una release pública siguen pendientes. La instalación global actual sigue en `v0.1.0-alpha` y deberá actualizarse con el artefacto `v1.0.0` validado en la Fase 4.
 
 ## Inventario de evidencia
 

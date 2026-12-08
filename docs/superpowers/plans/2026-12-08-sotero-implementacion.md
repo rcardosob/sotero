@@ -13,11 +13,11 @@
 - [x] Confirmar el alcance, el inventario y el destino de publicación.
 - [x] 1. Cerrada. Probar el descubrimiento de la skill y la preparación del entorno.
 - [x] 2. Cerrada. Implementar y verificar el piloto y sus controles en Windows.
-- [ ] 3. Parcial. Instalar globalmente y comprobar el uso real en Codex y `agy`.
+- [x] 3. Cerrada. Instalar globalmente y comprobar el uso real en Codex y `agy`.
 - [ ] 4. Redactar la documentación pública y preparar la versión y GitHub Actions.
 - [ ] 5. Publicar y reproducir la instalación desde GitHub.
 
-Estado al 8 de diciembre de 2026. El repositorio está en `v0.1.0-alpha` y su remoto es `rcardosob/sotero`, actualmente privado, con `main` como rama predeterminada. La sesión de GitHub CLI tiene permiso de administración y GitHub Actions ya está habilitado. En esta PC, PowerShell resolvió Codex CLI `0.174.0`, `agy` `1.5.25` y GitHub CLI `2.96.0`. La validación funcional y la publicación de la versión estable están pendientes.
+Estado al 8 de diciembre de 2026. El repositorio está en `v0.1.0-alpha` y su remoto es `rcardosob/sotero`, actualmente privado, con `main` como rama predeterminada. La sesión de GitHub CLI tiene permiso de administración y GitHub Actions ya está habilitado. En esta PC, PowerShell resolvió Codex CLI `0.174.0`, `agy` `1.5.26` y GitHub CLI `2.96.0`. La validación funcional local avanza por fases y la publicación de la versión estable sigue pendiente.
 
 Se propone `v1.0.0` como la siguiente versión publicada, conforme al criterio del informe alpha, y MIT como licencia del proyecto. La licencia y el cambio a público se revisan con la entrega concreta antes de publicar. Para el piloto se usará como primera combinación la versión estable `v4.36.0` de Lean y Mathlib.
 
@@ -29,7 +29,7 @@ La siguiente matriz es el estado comprobable al 8 de diciembre de 2026. “Parci
 | --- | --- | --- | --- |
 | 1 · Descubrimiento y preflight | Cerrada | `sotero/` validado (enlaces y redacción agnóstica), matriz `codex exec` (`$sotero`, español, inglés, controles), preflight sin descargas, huella en disco (`3.16 GiB` toolchain + `6.82 GiB` `.lake`) y `Smoke.lean` con Lean accesible (`EXIT_CODE=0`) | — |
 | 2 · Piloto verificable | Cerrada | `examples/weighted-index/`, `lake build` (`0`), `Specification.lean` (`0`), `Audit.lean` (`0`), N1–N5, cierre documental de P1–P5/W1 y `cancellation_probe.py` (`0`) en ejecutor soportado | — |
-| 3 · Codex y `agy` | Parcial | Instalación candidata global y descubrimiento desde dos proyectos de Codex | Probar `agy`, registrar rutas de actualización/rollback y repetir una comprobación Lean desde una sesión agente con entorno preparado. |
+| 3 · Codex y `agy` | Cerrada | Codex global (`EXIT=0` con `Audit.lean`), `agy` `1.5.26` en proyecto, `~/.gemini/config/skills/sotero/` aislado, `Smoke.lean`/`Audit.lean` (`EXIT=0`), matriz de compatibilidad y guía de actualización/rollback | — |
 | 4 · Documentación, versión y CI | Pendiente | Plan y registros técnicos intermedios | Crear README bilingüe, instalador, licencia, changelog y `verify.yml`; ejecutar y revisar los checks. |
 | 5 · Publicación | Pendiente | Remoto identificado como `rcardosob/sotero`, todavía privado | Preparar la revisión de lanzamiento, hacer público el repositorio/release y reproducir la instalación sin sesión. |
 
@@ -82,10 +82,10 @@ La fuente narrativa y los resultados detallados están en [FME_Validacion_v1.0.0
 
 ## 3. Uso global y Antigravity CLI
 
-- **Candidata global.** Se instaló `v0.1.0-alpha` en `~/.agents/skills/sotero/`, sin reemplazar una instalación previa. Los cuatro archivos coinciden con la fuente por SHA-256. Dos sesiones de Codex de solo lectura desde proyectos temporales sin copia local descubrieron la instalación global y terminaron con código 0. La invocación explícita preguntó por el problema; la solicitud implícita en inglés seleccionó Sotero y pidió aprobar el modelo. En la segunda sesión Lean no se resolvió en PATH, de modo que falta comprobar la verificación desde un proyecto con el entorno accesible.
-- [~] Instalar la versión candidata para Codex en `~/.agents/skills/sotero/`. La copia global coincide por SHA-256 y se descubrió desde dos proyectos ajenos al repositorio; falta repetir una comprobación de declaración con Lean accesible en la sesión agente.
-- [ ] Probar `agy` con la misma carpeta, primero como skill de proyecto y luego en `~/.gemini/config/skills/sotero/`. En una sesión nueva comprobar `/sotero`, una solicitud pertinente, la lectura de referencias y la ejecución de una comprobación de Lean con un entorno preparado. Registrar diferencias de permisos, carga y ejecución en la tabla de compatibilidad. [Skills en Antigravity CLI](https://antigravity.google/docs/skills/#antigravity-cli)
-- [ ] Documentar las rutas verificadas, cómo actualizar una copia existente y cómo volver a una versión anterior. Para otros agentes compatibles con Agent Skills, indicar cómo probar su propia instalación y marcar su estado según la evidencia. [Especificación de Agent Skills](https://agentskills.io/specification)
+- **Cierre de Fase 3 (8 de diciembre de 2026).** Desde un proyecto limpio sin copia local y con `shell_environment_policy.inherit=all`, Codex CLI `0.174.0` descubrió `~/.agents/skills/sotero/`, completó el preflight sobre `examples/weighted-index/` y ejecutó `lake env lean WeightedIndex/Audit.lean` (`CODEX_GLOBAL_EXIT=0`), reportando `[propext, Classical.choice, Quot.sound]` para `WeightedIndex.p1`. Con `agy` `1.5.26` se verificó: (a) `/sotero` y control aritmético (`42`) sin activar Sotero (`AGY_CTRL_EXIT=0`); (b) descubrimiento a nivel de proyecto (`.agents/skills/sotero/` en repo con `.git`, `AGY_PROJ_EXIT=0`) ejecutando preflight sin disparar proxies; (c) ruta global aislada `~/.gemini/config/skills/sotero/` renombrando temporalmente `~/.agents/skills/sotero` (`AGY_GLOBAL_EXIT=0`, leyendo `SKILL.md`, `preflight.md` y `lean-verification.md`); y (d) verificación Lean en `examples/weighted-index/` (`AGY_LEAN_EXIT=0`, `Smoke.lean` y `Audit.lean` con salida `0` y los 3 axiomas estándar). Se documentó el requisito de permisos fuera del sandbox estándar de `agy` para acceder a `%USERPROFILE%\.elan` y de autorización en modo `-p`.
+- [x] Instalar la versión candidata para Codex en `~/.agents/skills/sotero/` y repetir una comprobación de declaración (`WeightedIndex.p1` en `WeightedIndex/Audit.lean`) con Lean accesible en la sesión agente (`CODEX_GLOBAL_EXIT=0`).
+- [x] Probar `agy` con la misma carpeta como skill de proyecto y en `~/.gemini/config/skills/sotero/`, comprobando `/sotero`, solicitud pertinente, lectura de referencias, control aritmético y ejecución Lean (`Smoke.lean` y `Audit.lean`), registrando permisos, carga y ejecución en la tabla de compatibilidad. [Skills en Antigravity CLI](https://antigravity.google/docs/skills/#antigravity-cli)
+- [x] Documentar las rutas verificadas, cómo actualizar una copia existente, cómo hacer rollback y cómo autoprobar otros agentes compatibles con Agent Skills en [FME_Instalacion_y_Pruebas_Windows.md](../../FME_Instalacion_y_Pruebas_Windows.md). [Especificación de Agent Skills](https://agentskills.io/specification)
 
 ## 4. Documentación, versión y GitHub Actions
 
