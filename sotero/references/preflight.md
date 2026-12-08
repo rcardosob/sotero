@@ -1,6 +1,6 @@
 # Preflight
 
-Run the inspection in the same Codex execution environment and project directory where Lean would run. Check the terminal's effective access, even if the host has a different shell, filesystem, or tool installation. Recheck affected observations after changes to the host or executor, permissions, project, or pinned toolchain.
+Run the inspection in the same agent execution environment and project directory where Lean would run. Check the terminal's effective access, even if the host has a different shell, filesystem, or tool installation. Recheck affected observations after changes to the host or executor, permissions, project, or pinned toolchain.
 
 ## Read-only inspection
 
@@ -10,11 +10,11 @@ Record the following evidence. Use `unknown` for unavailable observations and `n
 |---|---|
 | Platform | OS and release, CPU architecture, and the active terminal or shell. |
 | Resources | Logical CPUs, memory, and free space where project artifacts and toolchain or dependency caches would be written. Distinguish host totals from executor limits when both are visible. |
-| Access | Working directory, project read access, writable locations allowed by Codex, ability to launch and cancel processes, and restrictions on dependency resolution. Treat an untested capability as unconfirmed. |
+| Access | Working directory, project read access, writable locations allowed by the agent runtime, ability to launch and cancel processes, and restrictions on dependency resolution. Treat an untested capability as unconfirmed. |
 | Tooling | Resolve `lean`, `lake`, and `elan` without invoking their proxies. Record locations only as needed to explain resolution or diagnose multiple installations. If elan exists, `elan --version` and `elan toolchain list` identify the manager version and locally installed toolchains. |
 | Project | Read `lean-toolchain` and any effective override, the Lake configuration and manifest, and imports. If the project uses Mathlib, check the resolved revision and whether the matching sources and build artifacts are available. A checkout confirms presence, and a successful import confirms usability. |
 
-Choose commands for the shell that Codex actually uses. Equivalent examples follow. Read resource and OS data from the available platform APIs when a command is absent or denied.
+Choose commands for the shell that the agent actually uses. Equivalent examples follow. Read resource and OS data from the available platform APIs when a command is absent or denied.
 
 | Evidence | PowerShell on Windows | POSIX shell on macOS | POSIX shell on Linux |
 |---|---|---|---|

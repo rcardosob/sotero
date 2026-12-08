@@ -6,7 +6,7 @@ Estado de trabajo al 8 de diciembre de 2026. Este documento es un registro inter
 
 | Área | Estado | Qué demuestra la evidencia | Qué no demuestra todavía |
 | --- | --- | --- | --- |
-| Skill y referencias | Verificado localmente | La estructura se valida y las referencias usadas por Sotero están presentes. | La matriz completa de selección del agente y la publicación. |
+| Skill y referencias | Verificado localmente | La estructura, enlaces y redacción agnóstica de agente se validan; el preflight no dispara descargas al consultar toolchains y `codex exec` completa la matriz de selección y `Smoke.lean` con Lean accesible. | La publicación y reproducción desde release pública. |
 | Piloto positivo P1–P5/W1 | Verificado en Lean, cierre documental pendiente | `lake build`, comparación de tipos/definiciones y auditoría de axiomas terminan correctamente en el proyecto y en una copia sin `.lake` inicial. | Una ejecución independiente de CI y la revisión final de cada obligación. |
 | Controles negativos N1–N5 | Verificado en Lean | Los códigos de salida y los bloqueos esperados se reproducen. | Que todos los agentes compatibles los interpreten igual. |
 | Presupuesto | Parcial | Una sesión respetó un intento y clasificó el resultado como `Unresolved`. | Un límite de tiempo con cancelación efectiva dentro del sandbox predeterminado. |
@@ -24,9 +24,23 @@ El piloto aprobado se describe en [FME_Piloto_Indice_Ponderado.md](FME_Piloto_In
 
 Las ejecuciones se hicieron en Windows x64, con Codex CLI 0.174.0, Lean 4.36.0, Lake 5.0.0 y Mathlib en la revisión `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. El objetivo `WeightedIndex` incluye las pruebas, la comparación de definiciones y tipos, y la auditoría de axiomas. La preparación inicial descargó 8.303 archivos de caché y reutilizó 814. En la reproducción se restauraron 9.116 archivos de la caché local.
 
-### Nota de resolución del toolchain
+### Nota de resolución del toolchain y tamaño en disco
 
-En la sesión de revisión actual, `lake build` no se resolvió por nombre en el `PATH` del proceso. La invocación del ejecutable fijado en `C:\Users\rcard\.elan\toolchains\leanprover--lean4---v4.36.0\bin\lake.exe` sí funcionó y terminó con código 0. Esto confirma que el toolchain está instalado, pero que una sesión/agente puede necesitar una terminal nueva, una ruta explícita o la preparación del entorno antes de ejecutar Lean. El instalador y la guía deben detectar esta diferencia y no confundirla con ausencia de Lean.
+En sesiones con `PATH` heredado (`shell_environment_policy.inherit=all` o terminal preparada), `codex exec` resolvió `lean`/`lake` directamente y ejecutó `lake env lean Smoke.lean` con salida `0` y sin diagnósticos. En sesiones aisladas sin `PATH` de usuario, `lake` no se resuelve por nombre aunque el ejecutable fijado en `C:\Users\rcard\.elan\toolchains\leanprover--lean4---v4.36.0\bin\lake.exe` sí funciona. El instalador y la guía deben detectar esta diferencia y no confundirla con ausencia de Lean.
+
+Inspección sin descarga: en un directorio temporal con `lean-toolchain` fijado a `leanprover/lean4:v4.0.0`, la ejecución de `Get-Command lean,lake,elan -CommandType Application`, `elan toolchain list` y `Get-Content lean-toolchain` (sin invocar los proxies `lean --version` ni `lake --version`) devolvió únicamente `leanprover/lean4:v4.36.0` y no creó ni descargó toolchains nuevas en `~/.elan/toolchains`.
+
+Huella en disco medida en Windows x64: toolchain `leanprover--lean4---v4.36.0` = `3,392,016,247` bytes (`3.16 GiB`); caché/artefactos del piloto `examples/weighted-index/.lake` = `7,323,584,022` bytes (`6.82 GiB`); total aproximado = `9.98 GiB`.
+
+### Matriz de descubrimiento y preflight (Codex CLI 0.174.0)
+
+| Prueba | Entorno | Resultado |
+| --- | --- | --- |
+| `$sotero revisa la skill sotero` | Proyecto temporal limpio con `.agents/skills/sotero/` (`read-only`) | Código `0`; inspeccionó `SKILL.md`, `preflight.md`, `lean-verification.md` y `specification-template.md` sin editar archivos. |
+| `usa sotero para modelar un índice ponderado` | Proyecto temporal limpio sin proyecto Lean (`read-only`) | Código `0`; ejecutó preflight, propuso modelo v1 y obligaciones y pidió aprobación antes de formalizar. |
+| Invocación implícita en inglés y controles (`6 × 7`, listado de archivos) | Proyectos temporales limpios (`read-only`) | Código `0`; activó Sotero en formalización en inglés y respondió directamente `42` y el listado sin activar Sotero. |
+| Selector `/skills` | TUI interactivo de Codex | Aplicable al selector interactivo TUI; no aplica en modo headless `codex exec`, donde `$sotero` cubre la invocación explícita. |
+| Preflight + `lake env lean Smoke.lean` | `examples/weighted-index/` con `shell_environment_policy.inherit=all` (`workspace-write`, sin editar archivos) | Código `0`, sin diagnósticos; reportó verificación **disponible** con Lean 4.36.0 y Mathlib `fc4f59e5`. |
 
 ## Obligaciones positivas
 
