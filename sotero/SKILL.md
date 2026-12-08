@@ -1,10 +1,10 @@
 ---
 name: sotero
 description: >-
-  Use when asked to use or review the Sotero skill ("usa la skill sotero",
-  "revisa la skill sotero", "usa sotero para..."). Sotero applies Formal
-  Mathematical Engineering to specify mathematical models and their proof
-  obligations and to formalize, prove, or audit results in Lean 4.
+  Use when asked to use or review Sotero, formalize a mathematical model in
+  Lean, or prove or audit mathematical properties with Lean 4. Applies Formal
+  Mathematical Engineering to specify models and proof obligations and verify
+  their formalization.
 metadata:
   version: "0.1.0-alpha"
 ---

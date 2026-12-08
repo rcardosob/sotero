@@ -1,6 +1,10 @@
 # Piloto de FME · Índice ponderado
 
-Especificación candidata para presentar a aprobación en la prueba funcional. Las propiedades y los casos de prueba están preparados en lenguaje matemático. El proyecto de Windows conservará sus declaraciones Lean y la evidencia de ejecución.
+Especificación del piloto aprobada por el usuario para la prueba funcional de Sotero. Las propiedades y los casos de prueba están preparados en lenguaje matemático. El proyecto de Windows conserva sus declaraciones Lean y la evidencia de ejecución.
+
+## Aprobación y alcance
+
+El 8 de diciembre de 2026 el usuario aprobó la ejecución del piloto y encomendó probar la skill, instalar las herramientas necesarias y continuar con el plan de implementación. Esa aprobación cubre el modelo y las obligaciones P1–P5 y W1 definidos a continuación, los casos negativos N1–N5 y la preparación y ejecución del proyecto Lean de ejemplo. La elección de tácticas y lemas queda dentro de ese alcance. Cualquier cambio del significado matemático aprobado requiere revisión humana. Los resultados y límites de ejecución se registran en el plan y en el informe de validación.
 
 ## Modelo
 
