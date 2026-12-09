@@ -86,7 +86,7 @@ jobs:
         run: |
           $installer = Join-Path $env:RUNNER_TEMP 'elan-init.ps1'
           Invoke-WebRequest -Uri 'https://elan.lean-lang.org/elan-init.ps1' -OutFile $installer -ErrorAction Stop
-          & $installer -y --default-toolchain none
+          & $installer -NoPrompt $true -DefaultToolchain none
           $elanBin = Join-Path $HOME '.elan\bin'
           $elanBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           $tc = (Get-Content -LiteralPath 'examples/weighted-index/lean-toolchain' -Raw).Trim()

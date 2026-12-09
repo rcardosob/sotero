@@ -232,7 +232,7 @@ if ($WithLean) {
     if (-not $elanExe) {
         $installer = Join-Path ([System.IO.Path]::GetTempPath()) 'elan-init.ps1'
         Invoke-WebRequest -Uri 'https://elan.lean-lang.org/elan-init.ps1' -OutFile $installer -ErrorAction Stop
-        & $installer -y --default-toolchain none
+        & $installer -NoPrompt $true -DefaultToolchain none
         if ($LASTEXITCODE -ne 0) { throw "elan-init.ps1 failed with exit code $LASTEXITCODE" }
         Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
         $elanBin = Join-Path $HOME '.elan\bin'

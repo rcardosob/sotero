@@ -37,6 +37,10 @@ EXPECTED_ZIP_FILES = {
 }
 
 
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -123,7 +127,7 @@ def build_zip(version: str) -> None:
             info = zipfile.ZipInfo(arcname, date_time=(2026, 12, 8, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            zf.writestr(info, src.read_bytes())
+            zf.writestr(info, src.read_bytes().replace(b"\r\n", b"\n"))
 
     digest = sha256_file(zip_path)
     sha_path.write_text(f"{digest}  {zip_path.name}\n", encoding="utf-8")
@@ -164,7 +168,8 @@ def check_zip(version: str) -> None:
             for rel in sorted(EXPECTED_ZIP_FILES):
                 extracted = tmp_root / rel
                 source = ROOT / rel
-                if sha256_file(extracted) != sha256_file(source):
+                expected_bytes = source.read_bytes().replace(b"\r\n", b"\n")
+                if sha256_bytes(extracted.read_bytes()) != sha256_bytes(expected_bytes):
                     raise ValueError(f"Content mismatch between ZIP and repo for {rel}")
 
     print(f"Release archive verified ({zip_path.name}, sha256={actual_digest}).")
