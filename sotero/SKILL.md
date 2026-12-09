@@ -6,7 +6,7 @@ description: >-
   Mathematical Engineering to specify models and proof obligations and verify
   their formalization.
 metadata:
-  version: "0.1.0-alpha"
+  version: "1.0.0"
 ---
 
 # Formal Mathematical Engineering

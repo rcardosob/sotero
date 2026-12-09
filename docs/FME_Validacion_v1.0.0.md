@@ -1,6 +1,6 @@
 # Validación de Sotero y del piloto
 
-Estado de trabajo al 8 de diciembre de 2026. Este documento es un registro intermedio de validación de la candidata `v0.1.0-alpha`; no constituye todavía una aprobación de `v1.0.0` ni una release pública.
+Estado de trabajo al 8 de diciembre de 2026. Los entregables locales de **Sotero `v1.0.0`** quedaron verificados en Windows; la ejecución remota en GitHub Actions y la publicación del tag/release quedan pendientes de `git push` del usuario.
 
 ## Resumen de cierre
 
@@ -13,8 +13,8 @@ Estado de trabajo al 8 de diciembre de 2026. Este documento es un registro inter
 | Cancelación | Verificado bajo ejecutor soportado | `python cases/cancellation_probe.py` (`EXIT=0`) terminó padre (`24344`) e hijo (`26308`) fuera del sandbox restrictivo; dentro de sandboxes que deniegan `taskkill`, Sotero informa la cancelación como bloqueada/pendiente. | Terminación autorizada dentro de sandboxes restrictivos que bloquean `taskkill`. |
 | Codex global | Verificado en Windows | La skill global en `~/.agents/skills/sotero/` coincide por SHA-256, se descubrió desde proyectos temporales sin copia local y ejecutó preflight + `lake env lean WeightedIndex/Audit.lean` (`EXIT=0`) reportando `[propext, Classical.choice, Quot.sound]` para `WeightedIndex.p1`. | Reproducción desde la release pública `v1.0.0`. |
 | Antigravity (`agy`) | Verificado en Windows | `agy` `1.5.26` verificado en proyecto (`.agents/skills/sotero/` con `.git`), en `~/.gemini/config/skills/sotero/` de forma aislada (`AGY_GLOBAL_EXIT=0`), en control aritmético (`42`), y en `examples/weighted-index/` ejecutando `Smoke.lean` y `Audit.lean` (`AGY_LEAN_EXIT=0`). Documentado el requisito de permiso fuera del sandbox para `%USERPROFILE%\.elan`. | Reproducción desde la release pública `v1.0.0`. |
-| README, instalador y CI | No iniciado | — | Todos los artefactos de distribución y sus checks. |
-| GitHub público/release | No iniciado | El remoto está identificado y sigue privado. | Cambio de visibilidad, artefacto público y reproducción sin sesión. |
+| README, instalador y CI | Verificado localmente (CI pendiente de push) | `LICENSE` (MIT), `README.md`, `README.es.md`, `CHANGELOG.md`, `docs/release-notes-v1.0.0.md`, `scripts/setup-windows.ps1` (parser, `-SkillDirOverride`, idempotencia y `-Force`), `scripts/validate-release.py --check-zip --check-pilot` (`EXIT=0`), `dist/sotero-v1.0.0.zip` (`sha256=b21bcc908f46d764c38b02f147b64507bee4e4527ed42f8ed2ddff4eb3cbd2ad`) y `.github/workflows/verify.yml` (`YAML_OK`). Copias globales actualizadas a `1.0.0` desde el ZIP. | Ejecución de `.github/workflows/verify.yml` en GitHub Actions (`windows-latest` y `ubuntu-latest`) tras `git push`. |
+| GitHub público/release | Pendiente de usuario | El remoto es `rcardosob/sotero` (todavía privado) y las instrucciones de publicación están listas. | `git push`, revisión de CI, cambio a público, tag/release `v1.0.0` y reproducción sin sesión. |
 
 La matriz de trabajo correspondiente está en el [plan de implementación](superpowers/plans/2026-12-08-sotero-implementacion.md). Los resultados positivos no deben leerse como autorización para publicar mientras queden áreas parciales o no ejecutadas.
 
@@ -121,10 +121,10 @@ Hallazgos operativos de `agy` en Windows:
 1. ~~Cerrar la revisión matemática y de axiomas del piloto, conservando la correspondencia entre la especificación aprobada y las declaraciones Lean.~~ (Completado en Fase 2)
 2. ~~Ejecutar una prueba agente con la skill global y Lean accesible; registrar el preflight y la declaración comprobada.~~ (Completado en Fase 3 para Codex y `agy`)
 3. ~~Validar `agy` y documentar sus rutas de instalación, actualización y rollback.~~ (Completado en Fase 3; ver [FME_Instalacion_y_Pruebas_Windows.md](FME_Instalacion_y_Pruebas_Windows.md))
-4. Crear README bilingüe, instalador de Windows, licencia, changelog y `verify.yml`; ejecutar los checks en los sistemas declarados (Fase 4).
-5. Solo después de esos checks, preparar el tag, el ZIP y la release pública, y repetir la instalación desde un proyecto limpio (Fase 5).
+4. ~~Crear README bilingüe, instalador de Windows, licencia, changelog, ZIP `v1.0.0` y `verify.yml`; validar localmente.~~ (Completado localmente en Fase 4; queda pendiente ejecutar `.github/workflows/verify.yml` en GitHub Actions tras `git push`)
+5. Después de comprobar en verde `verify.yml` en Windows y Ubuntu, publicar el repositorio, el tag `v1.0.0` y la release con `dist/sotero-v1.0.0.zip` + `.sha256`, y repetir la instalación desde un proyecto limpio sin sesión iniciada (Fase 5, ejecutada por el usuario).
 
-La ejecución en Linux, el flujo de GitHub Actions y la instalación desde una release pública siguen pendientes. La instalación global actual sigue en `v0.1.0-alpha` y deberá actualizarse con el artefacto `v1.0.0` validado en la Fase 4.
+Las copias globales de esta PC (`~/.agents/skills/sotero/` y `~/.gemini/config/skills/sotero/`) ya fueron actualizadas a `v1.0.0` desde el artefacto verificado `dist/sotero-v1.0.0.zip`. La ejecución remota en Ubuntu Linux/Windows en GitHub Actions y la comprobación pública sin sesión quedan pendientes de la Fase 5.
 
 ## Inventario de evidencia
 

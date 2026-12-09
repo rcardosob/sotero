@@ -1,0 +1,100 @@
+name: Verify Sotero
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-skill-and-package:
+    name: Validate skill & archive (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate skill structure, links, and release archive
+        run: python scripts/validate-release.py --check-zip
+
+      - name: Test Windows setup script parser and clean skill install
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $errors = $null
+          $tokens = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'scripts/setup-windows.ps1').Path,
+            [ref]$tokens,
+            [ref]$errors
+          )
+          if ($errors -and $errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.ToString() }
+            exit 1
+          }
+          $tmpSkill = Join-Path $env:RUNNER_TEMP 'sotero-ci-install\sotero'
+          .\scripts\setup-windows.ps1 -Agent Codex -SkillDirOverride $tmpSkill -Yes
+          if (-not (Test-Path (Join-Path $tmpSkill 'SKILL.md'))) {
+            throw 'Clean skill install test did not produce SKILL.md'
+          }
+          # Re-run to verify idempotency
+          .\scripts\setup-windows.ps1 -Agent Codex -SkillDirOverride $tmpSkill -Yes
+
+  verify-pilot:
+    name: Verify Lean pilot (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install elan and pinned Lean toolchain (Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          tc="$(tr -d '\r\n' < examples/weighted-index/lean-toolchain)"
+          "$HOME/.elan/bin/elan" toolchain install "$tc"
+
+      - name: Install elan and pinned Lean toolchain (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'elan-init.ps1'
+          Invoke-WebRequest -Uri 'https://elan.lean-lang.org/elan-init.ps1' -OutFile $installer -ErrorAction Stop
+          & $installer -y --default-toolchain none
+          $elanBin = Join-Path $HOME '.elan\bin'
+          $elanBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $tc = (Get-Content -LiteralPath 'examples/weighted-index/lean-toolchain' -Raw).Trim()
+          & (Join-Path $elanBin 'elan.exe') toolchain install $tc
+
+      - name: Fetch pinned Mathlib prebuilt cache
+        working-directory: examples/weighted-index
+        run: lake exe cache get
+
+      - name: Verify pilot build, axioms, negative controls, and manifest integrity
+        run: python scripts/validate-release.py --check-pilot
